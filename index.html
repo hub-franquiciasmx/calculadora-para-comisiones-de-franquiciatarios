@@ -214,6 +214,18 @@
     table{ font-size:0.72rem; }
     th, td{ padding:6px 4px; }
   }
+  .info-btn{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:18px; height:18px; margin-left:6px; padding:0;
+    border-radius:50%; border:1.5px solid var(--morado); background:#fff; color:var(--morado);
+    font:italic 700 12px/1 Georgia, serif; cursor:pointer; vertical-align:middle;
+  }
+  .info-btn:hover,.info-btn:focus{ background:var(--morado); color:#fff; outline:none; }
+  #info-popover{
+    position:absolute; z-index:1000; max-width:280px; display:none;
+    background:#fff; color:var(--gris-texto); border:1.5px solid var(--morado); border-radius:12px;
+    padding:12px 14px; font-size:0.85rem; line-height:1.4; font-weight:400; box-shadow:0 6px 20px rgba(76,31,153,0.25);
+  }
 </style>
 </head>
 <body>
@@ -459,6 +471,16 @@
   function filaDestacadaHTML(nombre, fila){
     return `<tr class="destacado"><td>${nombre}</td><td>${fmtPct(fila.pct)}</td><td>${fmtMoney(fila.subtotal)}</td><td>${fmtMoney(fila.iva)}</td><td>${fmtMoney(fila.total)}</td></tr>`;
   }
+  const INFO_SI_CAPTAS_HC100 = 'El 5% se compone de: 2% por captación, 1% por captar con HC100 (sobre el valor inicial de la propiedad) y 2% por vender con HC100 (sobre el valor final de la oferta).';
+  function filaSiCaptasHC100HTML(fila){
+    const nombre = 'Si captas y vendes <button type="button" class="info-btn" data-info="'+INFO_SI_CAPTAS_HC100+'" aria-label="Ver desglose del 5%">i</button>';
+    return filaDestacadaHTML(nombre, fila);
+  }
+  const INFO_TOTAL_HC100 = 'Este valor es lo que debe depositar el cliente a Tuhabi al finalizar la transacción.';
+  function filaTotalHC100HTML(fila){
+    const nombre = 'Comisión total con HC100 <button type="button" class="info-btn" data-info="'+INFO_TOTAL_HC100+'" aria-label="Ver qué significa este total">i</button>';
+    return filaDestacadaHTML(nombre, fila);
+  }
   function filaHTMLsinPct(nombre, fila){
     return `<tr><td>${nombre}</td><td>${fmtMoney(fila.subtotal)}</td><td>${fmtMoney(fila.iva)}</td><td>${fmtMoney(fila.total)}</td></tr>`;
   }
@@ -646,8 +668,8 @@
       filaHTML('Comisión x HC100 (por vender con HC100)', r.comisionHC100) +
       filaDestacadaHTML('Comisión total captador (captación + HC100)', r.captadorTotalHC100) +
       filaHTML('Gastos de escrituración', r.tuhabi) +
-      filaDestacadaHTML('Si captas y vendes', r.siCaptasVendes) +
-      filaDestacadaHTML('Comisión total con HC100', r.comisionTotal);
+      filaSiCaptasHC100HTML(r.siCaptasVendes) +
+      filaTotalHC100HTML(r.comisionTotal);
       // "Comisión total con HC100" se sigue calculando (r.comisionTotal) para "Tu cliente recibe al final",
       // solo se ocultó la fila de la tabla.
 
@@ -739,8 +761,8 @@
       filaHTML('Comisión x HC100 (por vender con HC100)', rCon.comisionHC100) +
       filaDestacadaHTML('Comisión total captador (captación + HC100)', rCon.captadorTotalHC100) +
       filaHTML('Gastos de escrituración', rCon.tuhabi) +
-      filaDestacadaHTML('Si captas y vendes', rCon.siCaptasVendes) +
-      filaDestacadaHTML('Comisión total con HC100', rCon.comisionTotal);
+      filaSiCaptasHC100HTML(rCon.siCaptasVendes) +
+      filaTotalHC100HTML(rCon.comisionTotal);
     clienteRecibeConEl.textContent = fmtMoney(rCon.precioHC - rCon.comisionTotal.total);
   }
 
@@ -755,5 +777,29 @@
 })();
 </script>
 
+<div id="info-popover" role="tooltip"></div>
+<script>
+(function(){
+  const pop = document.getElementById('info-popover');
+  let activo = null;
+  function cerrar(){ pop.style.display='none'; activo=null; }
+  document.addEventListener('click', function(e){
+    const b = e.target.closest('.info-btn');
+    if(!b){ if(!pop.contains(e.target)) cerrar(); return; }
+    if(activo === b){ cerrar(); return; }
+    pop.textContent = b.dataset.info;
+    pop.style.display = 'block';
+    const r = b.getBoundingClientRect();
+    const w = pop.offsetWidth;
+    let left = r.left + window.scrollX - 10;
+    left = Math.max(8, Math.min(left, window.scrollX + document.documentElement.clientWidth - w - 8));
+    pop.style.left = left + 'px';
+    pop.style.top = (r.bottom + window.scrollY + 8) + 'px';
+    activo = b;
+  });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') cerrar(); });
+  window.addEventListener('resize', cerrar);
+})();
+</script>
 </body>
 </html>
